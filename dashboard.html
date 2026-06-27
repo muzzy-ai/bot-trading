@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AETHER · Trading Bot Command Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080B12;
+    --bg-2:#0C111B;
+    --surface:rgba(18,24,35,0.72);
+    --surface-solid:#121823;
+    --line:rgba(120,200,220,0.10);
+    --line-strong:rgba(0,229,212,0.28);
+    --cyan:#00E5D4;
+    --cyan-dim:#0A8C84;
+    --violet:#7C6FF0;
+    --up:#2DD4A7;
+    --down:#FF5C7C;
+    --text:#E6EDF3;
+    --muted:#7B8A9C;
+    --muted-2:#4C5A6E;
+    --glow-cyan:0 0 24px rgba(0,229,212,0.35);
+    --radius:16px;
+    --mono:'JetBrains Mono',monospace;
+    --display:'Space Grotesk',sans-serif;
+    --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--body);
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* ambient space + grid */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(1200px 700px at 78% -10%, rgba(0,229,212,0.10), transparent 60%),
+      radial-gradient(1000px 800px at 0% 100%, rgba(124,111,240,0.10), transparent 55%),
+      linear-gradient(180deg,#080B12 0%,#0A0E17 100%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(120,200,220,0.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(120,200,220,0.035) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 85%);
+  }
+
+  .deck{max-width:1380px;margin:0 auto;padding:22px clamp(16px,3vw,34px) 60px}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 22px;margin-bottom:22px;
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);backdrop-filter:blur(14px);
+  }
+  .brand{display:flex;align-items:center;gap:14px;min-width:max-content}
+  .mark{
+    width:42px;height:42px;border-radius:11px;position:relative;flex:none;
+    background:linear-gradient(135deg,#0c2b2a,#06151b);
+    border:1px solid var(--line-strong);
+    display:grid;place-items:center;box-shadow:inset 0 0 20px rgba(0,229,212,0.18),var(--glow-cyan);
+  }
+  .mark svg{width:24px;height:24px}
+  .brand h1{font-family:var(--display);font-size:18px;letter-spacing:2px;font-weight:700}
+  .brand .sub{font-family:var(--mono);font-size:10.5px;color:var(--cyan);letter-spacing:3px}
+  .pair{
+    display:flex;align-items:center;gap:10px;font-family:var(--mono);
+    padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,0.25)
+  }
+  .pair .px{font-weight:700;font-size:15px}
+  .pair .tf{color:var(--muted);font-size:11px}
+  .pair .chg{font-size:11px;font-weight:700}
+  .spacer{flex:1}
+  .status{
+    display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11.5px;
+    letter-spacing:1.5px;padding:9px 15px;border-radius:30px;
+    border:1px solid var(--line-strong);background:rgba(0,229,212,0.06)
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+  .mode-pill{
+    font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:#0A0E17;font-weight:700;
+    padding:9px 14px;border-radius:30px;background:linear-gradient(135deg,var(--cyan),#36f0c2);
+    box-shadow:var(--glow-cyan)
+  }
+  .mode-pill.live{background:linear-gradient(135deg,var(--down),#ff8aa0)}
+  .clock{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:1px;min-width:max-content}
+
+  /* ---------- KPI row ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px}
+  .kpi{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px 26px;position:relative;overflow:hidden;backdrop-filter:blur(14px);
+    transition:border-color .3s,transform .3s
+  }
+  .kpi:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+  .kpi .label{font-family:var(--mono);font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+  .kpi .val{font-family:var(--mono);font-size:27px;font-weight:700;margin-top:8px;line-height:1;letter-spacing:-.5px;position:relative;z-index:2}
+  .kpi .meta{font-family:var(--mono);font-size:11px;margin-top:7px;color:var(--muted);position:relative;z-index:2}
+  .kpi .spark{position:absolute;right:0;bottom:0;width:100%;height:26px;opacity:.32}
+  .up{color:var(--up)} .down{color:var(--down)} .cy{color:var(--cyan)}
+  .kpi .corner{position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:1px}
+
+  /* ---------- Main grid ---------- */
+  .grid-main{display:grid;grid-template-columns:1.62fr 1fr;gap:18px;margin-bottom:18px}
+  .grid-bottom{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    backdrop-filter:blur(14px);overflow:hidden
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:15px 20px;border-bottom:1px solid var(--line)
+  }
+  .panel-head h2{font-family:var(--display);font-size:13.5px;font-weight:600;letter-spacing:1px;display:flex;align-items:center;gap:9px}
+  .panel-head h2::before{content:"";width:5px;height:14px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .panel-head .tag{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+  .seg{display:flex;gap:2px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:2px}
+  .seg button{
+    font-family:var(--mono);font-size:10.5px;color:var(--muted);background:none;border:none;cursor:pointer;
+    padding:5px 10px;border-radius:6px;letter-spacing:.5px;transition:.2s
+  }
+  .seg button.on{background:rgba(0,229,212,0.14);color:var(--cyan)}
+
+  /* equity chart */
+  .chart-wrap{padding:14px 14px 6px;position:relative}
+  #equityChart{width:100%;height:280px;display:block}
+  .chart-foot{display:flex;justify-content:space-between;padding:6px 20px 16px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .legend{display:flex;gap:18px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+
+  /* ---------- Signal pipeline (signature) ---------- */
+  .signal-body{padding:18px 20px}
+  .pipe{display:flex;flex-direction:column;gap:0}
+  .stage{
+    display:flex;align-items:flex-start;gap:14px;padding:13px 0;position:relative
+  }
+  .stage:not(:last-child)::after{
+    content:"";position:absolute;left:13px;top:38px;bottom:-3px;width:2px;
+    background:linear-gradient(var(--cyan),rgba(0,229,212,0.05))
+  }
+  .node{
+    width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
+    border:1px solid var(--line-strong);background:rgba(0,229,212,0.07);
+    font-family:var(--mono);font-size:11px;font-weight:700;color:var(--cyan);position:relative;z-index:1
+  }
+  .stage.pass .node{background:rgba(45,212,167,0.14);border-color:rgba(45,212,167,.5);color:var(--up);box-shadow:0 0 14px rgba(45,212,167,0.3)}
+  .stage.fail .node{background:rgba(255,92,124,0.12);border-color:rgba(255,92,124,.5);color:var(--down)}
+  .stage .info{flex:1;min-width:0}
+  .stage .info .t{font-family:var(--display);font-size:12.5px;font-weight:600;letter-spacing:.4px}
+  .stage .info .d{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .chk{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:20px;flex:none}
+  .chk.ok{color:var(--up);background:rgba(45,212,167,0.12);border:1px solid rgba(45,212,167,.3)}
+  .chk.no{color:var(--down);background:rgba(255,92,124,0.1);border:1px solid rgba(255,92,124,.3)}
+
+  .verdict{
+    margin-top:6px;padding:14px 16px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(135deg,rgba(45,212,167,0.12),rgba(0,229,212,0.05));
+    border:1px solid rgba(45,212,167,0.35)
+  }
+  .verdict .vl{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--muted)}
+  .verdict .vv{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:1px;color:var(--up)}
+
+  /* gauges */
+  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .gauge{text-align:center;padding:14px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}
+  .gauge svg{width:108px;height:66px}
+  .gauge .gv{font-family:var(--mono);font-size:19px;font-weight:700;margin-top:-6px}
+  .gauge .gl{font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;color:var(--muted);margin-top:5px}
+  .emas{margin-top:14px;display:grid;gap:8px}
+  .ema-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;padding:7px 12px;border-radius:8px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+  .ema-row .k{color:var(--muted)}
+
+  /* ---------- Tables ---------- */
+  table{width:100%;border-collapse:collapse}
+  th{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase;
+    text-align:right;padding:11px 16px;font-weight:500;border-bottom:1px solid var(--line)
+  }
+  th:first-child,td:first-child{text-align:left}
+  td{font-family:var(--mono);font-size:12px;padding:12px 16px;border-bottom:1px solid rgba(120,200,220,0.05);text-align:right}
+  tbody tr{transition:background .2s}
+  tbody tr:hover{background:rgba(0,229,212,0.04)}
+  .side{font-size:9.5px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:5px}
+  .side.long{color:var(--up);background:rgba(45,212,167,0.12)}
+  .side.short{color:var(--down);background:rgba(255,92,124,0.12)}
+  .reason{font-size:9px;color:var(--muted);letter-spacing:.5px}
+  .live-cell{color:var(--cyan)}
+
+  .empty{padding:30px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted)}
+
+  footer{margin-top:26px;font-family:var(--mono);font-size:10.5px;color:var(--muted-2);line-height:1.8;text-align:center}
+  footer b{color:var(--muted)}
+  .conn{display:inline-flex;align-items:center;gap:7px;margin-top:8px;font-size:10px;color:var(--muted);letter-spacing:1px}
+  .conn .d{width:6px;height:6px;border-radius:50%;background:var(--violet);box-shadow:0 0 8px var(--violet)}
+
+  /* ---- MetaMask Wallet ---- */
+  .wallet-btn{
+    display:flex;align-items:center;gap:9px;
+    padding:9px 16px;border-radius:30px;cursor:pointer;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:1px;font-weight:700;
+    border:1px solid rgba(124,111,240,0.55);
+    background:rgba(124,111,240,0.10);color:var(--violet);
+    transition:all .25s;white-space:nowrap;user-select:none
+  }
+  .wallet-btn:hover{background:rgba(124,111,240,0.20);box-shadow:0 0 18px rgba(124,111,240,0.35)}
+  .wallet-btn.connected{
+    border-color:rgba(45,212,167,0.5);background:rgba(45,212,167,0.08);color:var(--up)
+  }
+  .wallet-btn.connected:hover{background:rgba(45,212,167,0.14);box-shadow:0 0 18px rgba(45,212,167,0.25)}
+  .wallet-btn svg{flex:none}
+  .wallet-btn .w-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--violet);
+    box-shadow:0 0 8px var(--violet);flex:none
+  }
+  .wallet-btn.connected .w-dot{background:var(--up);box-shadow:0 0 8px var(--up)}
+  .wallet-btn.no-mm{border-color:rgba(255,92,124,0.4);background:rgba(255,92,124,0.08);color:var(--down)}
+
+  /* Wallet info bar */
+  .wallet-bar{
+    display:none;align-items:center;flex-wrap:wrap;gap:14px;
+    padding:12px 22px;margin-bottom:18px;
+    background:linear-gradient(135deg,rgba(45,212,167,0.06),rgba(124,111,240,0.06));
+    border:1px solid rgba(45,212,167,0.2);border-radius:var(--radius);
+    backdrop-filter:blur(14px)
+  }
+  .wallet-bar.show{display:flex}
+  .wallet-bar .wlabel{font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+  .wallet-bar .wval{font-family:var(--mono);font-size:13px;font-weight:700;margin-top:3px}
+  .wallet-bar .witem{display:flex;flex-direction:column;gap:0}
+  .wallet-bar .sep{width:1px;height:30px;background:var(--line);flex:none}
+  .wallet-bar .wspacer{flex:1}
+  .wallet-bar .copy-btn{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:6px 12px;
+    border-radius:20px;border:1px solid var(--line);background:transparent;
+    color:var(--muted);cursor:pointer;transition:.2s
+  }
+  .wallet-bar .copy-btn:hover{border-color:var(--line-strong);color:var(--text)}
+  .wallet-bar .disconnect-btn{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:6px 12px;
+    border-radius:20px;border:1px solid rgba(255,92,124,0.35);background:rgba(255,92,124,0.08);
+    color:var(--down);cursor:pointer;transition:.2s
+  }
+  .wallet-bar .disconnect-btn:hover{background:rgba(255,92,124,0.18)}
+  .net-badge{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:1px;padding:3px 9px;
+    border-radius:20px;border:1px solid var(--line);background:rgba(0,0,0,.3);
+    color:var(--muted);display:inline-flex;align-items:center;gap:6px;margin-top:3px
+  }
+  .net-badge .nd{width:6px;height:6px;border-radius:50%}
+
+  /* ---- Admin Panel ---- */
+  .admin-btn{
+    display:none;align-items:center;gap:8px;
+    padding:9px 16px;border-radius:30px;cursor:pointer;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:1px;font-weight:700;
+    border:1px solid rgba(243,186,47,0.5);background:rgba(243,186,47,0.08);color:#F3BA2F;
+    transition:all .25s;white-space:nowrap;user-select:none
+  }
+  .admin-btn.show{display:flex}
+  .admin-btn:hover{background:rgba(243,186,47,0.18);box-shadow:0 0 18px rgba(243,186,47,0.3)}
+
+  /* Modal overlay */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;z-index:1000;
+    background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+    align-items:center;justify-content:center;padding:20px
+  }
+  .modal-overlay.show{display:flex}
+  .modal-card{
+    background:var(--surface);border:1px solid var(--line-strong);
+    border-radius:var(--radius);width:100%;max-width:700px;
+    max-height:90vh;overflow-y:auto;
+    box-shadow:0 0 60px rgba(124,111,240,.25)
+  }
+  .modal-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--surface);z-index:1
+  }
+  .modal-head h2{font-size:14px;letter-spacing:2px;color:var(--text);font-weight:700}
+  .modal-head .badge-admin{
+    font-family:var(--mono);font-size:9px;letter-spacing:1.5px;padding:4px 10px;
+    border-radius:20px;border:1px solid rgba(243,186,47,.5);
+    background:rgba(243,186,47,.08);color:#F3BA2F
+  }
+  .modal-close{
+    width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+    background:transparent;color:var(--muted);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:16px;
+    transition:.2s
+  }
+  .modal-close:hover{border-color:var(--line-strong);color:var(--text)}
+  .modal-body{padding:24px}
+  .param-section{margin-bottom:28px}
+  .param-section h3{
+    font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;
+    margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--line)
+  }
+  .param-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .param-item{display:flex;flex-direction:column;gap:6px}
+  .param-label{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;
+    color:var(--muted);display:flex;justify-content:space-between
+  }
+  .param-label span{color:var(--cy);font-weight:700}
+  .param-row{display:flex;align-items:center;gap:8px}
+  .param-row input[type=range]{
+    flex:1;-webkit-appearance:none;height:4px;border-radius:2px;
+    background:var(--line-strong);outline:none;cursor:pointer
+  }
+  .param-row input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--violet);cursor:pointer;box-shadow:0 0 8px var(--violet)
+  }
+  .param-row input[type=number]{
+    width:64px;padding:5px 8px;background:var(--bg);border:1px solid var(--line);
+    border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;
+    text-align:center;outline:none;transition:.2s
+  }
+  .param-row input[type=number]:focus{border-color:var(--violet)}
+  .modal-foot{
+    display:flex;align-items:center;gap:12px;
+    padding:16px 24px;border-top:1px solid var(--line);
+    position:sticky;bottom:0;background:var(--surface)
+  }
+  .btn-save{
+    flex:1;padding:12px;border-radius:30px;cursor:pointer;
+    font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:1.5px;
+    border:none;background:linear-gradient(135deg,var(--violet),var(--cy));
+    color:#0B0F1A;transition:all .25s
+  }
+  .btn-save:hover{opacity:.85;box-shadow:0 0 24px rgba(124,111,240,.4)}
+  .btn-save:disabled{opacity:.4;cursor:not-allowed}
+  .btn-reset{
+    padding:12px 20px;border-radius:30px;cursor:pointer;
+    font-family:var(--mono);font-size:11px;letter-spacing:1px;
+    border:1px solid var(--line);background:transparent;color:var(--muted);transition:.2s
+  }
+  .btn-reset:hover{border-color:var(--line-strong);color:var(--text)}
+  .save-msg{
+    font-family:var(--mono);font-size:11px;letter-spacing:1px;
+    padding:10px 16px;border-radius:20px;display:none
+  }
+  .save-msg.ok{display:block;background:rgba(45,212,167,.1);border:1px solid rgba(45,212,167,.3);color:var(--up)}
+  .save-msg.err{display:block;background:rgba(255,92,124,.1);border:1px solid rgba(255,92,124,.3);color:var(--down)}
+
+  /* Bot profile & hints */
+  .bot-profile{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:14px 18px;border-radius:12px;margin-bottom:20px;
+    background:rgba(0,0,0,.25);border:1px solid var(--line)
+  }
+  .profile-bar-wrap{flex:1;min-width:160px}
+  .profile-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+  .profile-track{height:6px;border-radius:3px;background:var(--line-strong);position:relative;overflow:visible}
+  .profile-fill{height:100%;border-radius:3px;transition:width .4s,background .4s}
+  .profile-thumb{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--bg);transform:translateX(-50%);transition:left .4s,background .4s;box-shadow:0 0 8px currentColor}
+  .profile-badge{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:1px;padding:5px 12px;border-radius:20px;white-space:nowrap}
+  .profile-stats{display:flex;gap:16px;flex-wrap:wrap}
+  .pstat{display:flex;flex-direction:column;gap:2px}
+  .pstat .pl{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .pstat .pv{font-family:var(--mono);font-size:12px;font-weight:700}
+
+  .param-hint{font-family:var(--mono);font-size:9.5px;line-height:1.6;color:var(--muted);margin-top:5px}
+  .param-hint .hi{display:flex;gap:6px;margin-top:2px}
+  .param-hint .hi span{font-size:9px;padding:2px 7px;border-radius:10px;white-space:nowrap}
+  .param-hint .up-eff{background:rgba(45,212,167,.08);color:var(--up)}
+  .param-hint .dn-eff{background:rgba(255,92,124,.08);color:var(--down)}
+  .param-hint .neu-eff{background:rgba(124,111,240,.08);color:var(--violet)}
+  .param-warn{font-family:var(--mono);font-size:9px;margin-top:4px;padding:4px 8px;border-radius:8px;display:none}
+  .param-warn.show{display:block}
+  .param-warn.caution{background:rgba(243,186,47,.1);color:#F3BA2F;border:1px solid rgba(243,186,47,.25)}
+  .param-warn.danger{background:rgba(255,92,124,.1);color:var(--down);border:1px solid rgba(255,92,124,.25)}
+
+  @media(max-width:1080px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid-main{grid-template-columns:1fr}
+    .grid-bottom{grid-template-columns:1fr}
+  }
+  @media(max-width:560px){
+    .kpis{grid-template-columns:1fr}
+    .clock,.pair .tf{display:none}
+    th:nth-child(4),td:nth-child(4){display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#00E5D4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l5-6 4 4 6-8"/><circle cx="18" cy="7" r="1.6" fill="#00E5D4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AETHER</h1>
+        <div class="sub">COMMAND DECK</div>
+      </div>
+    </div>
+
+    <div class="pair">
+      <span class="px" id="livePrice">—</span>
+      <span class="tf" id="pairLabel">BTC/USDT · 1H</span>
+      <span class="chg up" id="priceChg">—</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button class="wallet-btn" id="walletBtn">
+      <span class="w-dot"></span>
+      <span id="walletBtnText">Connect MetaMask</span>
+    </button>
+
+    <button class="admin-btn" id="adminBtn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      ADMIN PANEL
+    </button>
+
+    <div class="status"><span class="dot"></span><span id="botStatus">RUNNING</span></div>
+    <div class="mode-pill" id="modePill">DRY-RUN</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+
+  <!-- ADMIN TUNING MODAL -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:12px">
+          <h2>BOT TUNING PANEL</h2>
+          <span class="badge-admin">ADMIN ONLY</span>
+        </div>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- BOT PROFILE -->
+        <div class="bot-profile" id="botProfile">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--muted)">PROFIL BOT</div>
+            <div class="profile-badge" id="profileBadge">BALANCED</div>
+          </div>
+          <div class="profile-bar-wrap">
+            <div class="profile-label"><span>Konservatif</span><span>Agresif</span></div>
+            <div class="profile-track">
+              <div class="profile-fill" id="profileFill" style="width:50%;background:var(--cy)"></div>
+              <div class="profile-thumb" id="profileThumb" style="left:50%;background:var(--cy)"></div>
+            </div>
+          </div>
+          <div class="profile-stats">
+            <div class="pstat"><div class="pl">Est. Trade/Bulan</div><div class="pv cy" id="pTradeEst">4-8</div></div>
+            <div class="pstat"><div class="pl">Modal Terpakai</div><div class="pv" id="pCapEst">2%</div></div>
+            <div class="pstat"><div class="pl">Maks Rugi/Hari</div><div class="pv" id="pDDEst">6%</div></div>
+          </div>
+        </div>
+
+        <!-- STRATEGY -->
+        <div class="param-section">
+          <h3>Strategy · Supertrend &amp; Filter</h3>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="param-label">Supertrend Period <span id="lv_st_period">7</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_st_period" min="3"  max="30"  step="1"   value="7">
+                <input type="number" id="n_st_period" min="3"  max="30"  step="1"   value="7">
+              </div>
+              <div class="param-hint">Jumlah candle ATR yang dihitung. Kecil = cepat tangkap tren baru, sering false signal. Besar = lambat tapi lebih akurat.
+                <div class="hi"><span class="dn-eff">↑ Naik → lebih sedikit sinyal, lag lebih besar</span><span class="up-eff">↓ Turun → lebih responsif, noise lebih banyak</span></div>
+              </div>
+              <div class="param-warn" id="w_st_period"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Supertrend Multiplier <span id="lv_st_mult">3.0</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_st_mult" min="1.0" max="6.0" step="0.1" value="3.0">
+                <input type="number" id="n_st_mult" min="1.0" max="6.0" step="0.1" value="3.0">
+              </div>
+              <div class="param-hint">Lebar band supertrend = multiplier × ATR. Filter utama terhadap noise pasar sideways.
+                <div class="hi"><span class="dn-eff">↑ Naik → band lebar, tahan noise, sinyal langka</span><span class="up-eff">↓ Turun → band sempit, sering masuk, sering whipsaw</span></div>
+              </div>
+              <div class="param-warn" id="w_st_mult"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">ADX Minimum <span id="lv_adx_min">15</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_adx_min" min="5"  max="40"  step="1"   value="15">
+                <input type="number" id="n_adx_min" min="5"  max="40"  step="1"   value="15">
+              </div>
+              <div class="param-hint">ADX mengukur kekuatan tren (0–100). Di bawah 20 = pasar ranging/sideways, di atas 25 = tren kuat.
+                <div class="hi"><span class="dn-eff">↑ Naik → hanya masuk di tren kuat, sinyal lebih sedikit</span><span class="up-eff">↓ Turun → masuk di tren lemah, lebih banyak loss di sideways</span></div>
+              </div>
+              <div class="param-warn" id="w_adx_min"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">RSI Min Entry <span id="lv_rsi_min">35</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_rsi_min" min="20" max="55"  step="1"   value="35">
+                <input type="number" id="n_rsi_min" min="20" max="55"  step="1"   value="35">
+              </div>
+              <div class="param-hint">Batas bawah RSI saat entry. Mencegah masuk di kondisi oversold ekstrem tanpa momentum pemulihan.
+                <div class="hi"><span class="dn-eff">↑ Naik → hanya masuk saat momentum kuat, melewatkan recovery</span><span class="up-eff">↓ Turun → tangkap recovery lebih awal, risiko false bottom</span></div>
+              </div>
+              <div class="param-warn" id="w_rsi_min"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">RSI Max Entry <span id="lv_rsi_max">72</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_rsi_max" min="55" max="85"  step="1"   value="72">
+                <input type="number" id="n_rsi_max" min="55" max="85"  step="1"   value="72">
+              </div>
+              <div class="param-hint">Batas atas RSI saat entry. Memblokir masuk terlalu terlambat saat momentum hampir habis.
+                <div class="hi"><span class="up-eff">↑ Naik → tetap masuk di momentum tinggi, risiko beli di puncak</span><span class="dn-eff">↓ Turun → lebih selektif, melewatkan tren kuat yang berkelanjutan</span></div>
+              </div>
+              <div class="param-warn" id="w_rsi_max"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">RSI Exit (overbought) <span id="lv_rsi_exit">78</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_rsi_exit" min="65" max="95" step="1"   value="78">
+                <input type="number" id="n_rsi_exit" min="65" max="95" step="1"   value="78">
+              </div>
+              <div class="param-hint">RSI di atas nilai ini = sinyal keluar karena momentum ekstrem overbought. Proteksi profit dari reversal mendadak.
+                <div class="hi"><span class="dn-eff">↑ Naik → ride tren lebih lama, risiko reversal besar</span><span class="up-eff">↓ Turun → keluar lebih cepat, profit lebih kecil tapi lebih aman</span></div>
+              </div>
+              <div class="param-warn" id="w_rsi_exit"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RISK -->
+        <div class="param-section">
+          <h3>Risk Management</h3>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="param-label">Risk Per Trade (%) <span id="lv_risk_pt">2.0</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_risk_pt" min="0.5" max="5.0" step="0.1" value="2.0">
+                <input type="number" id="n_risk_pt" min="0.5" max="5.0" step="0.1" value="2.0">
+              </div>
+              <div class="param-hint">Persentase modal yang dipertaruhkan per trade. Jika SL kena, sebesar inilah yang hilang dari total ekuitas.
+                <div class="hi"><span class="dn-eff">↑ Naik → profit lebih besar per trade, drawdown lebih dalam</span><span class="up-eff">↓ Turun → modal lebih aman, pertumbuhan lebih lambat</span></div>
+              </div>
+              <div class="param-warn" id="w_risk_pt"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">ATR Stop Multiplier <span id="lv_atr_sl">2.0</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_atr_sl" min="0.5" max="5.0" step="0.1" value="2.0">
+                <input type="number" id="n_atr_sl" min="0.5" max="5.0" step="0.1" value="2.0">
+              </div>
+              <div class="param-hint">Jarak Stop Loss = multiplier × ATR. ATR adalah ukuran volatilitas pasar saat itu.
+                <div class="hi"><span class="dn-eff">↑ Naik → SL lebih jauh, tahan noise, posisi lebih kecil (modal sama)</span><span class="up-eff">↓ Turun → SL lebih ketat, sering kena stop prematur di volatile market</span></div>
+              </div>
+              <div class="param-warn" id="w_atr_sl"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Risk/Reward Ratio <span id="lv_rr">3.0</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_rr" min="1.0" max="6.0" step="0.1" value="3.0">
+                <input type="number" id="n_rr" min="1.0" max="6.0" step="0.1" value="3.0">
+              </div>
+              <div class="param-hint">Target Profit = RR × jarak SL. RR 3.0 artinya TP = 3× risiko. Semakin tinggi, semakin jarang TP tercapai.
+                <div class="hi"><span class="dn-eff">↑ Naik → profit per trade besar, win rate lebih rendah, butuh tren panjang</span><span class="up-eff">↓ Turun → win rate lebih tinggi, profit per trade kecil, butuh banyak trade</span></div>
+              </div>
+              <div class="param-warn" id="w_rr"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Trailing Stop ATR <span id="lv_trail">2.5</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_trail" min="0.5" max="5.0" step="0.1" value="2.5">
+                <input type="number" id="n_trail" min="0.5" max="5.0" step="0.1" value="2.5">
+              </div>
+              <div class="param-hint">Setelah profit cukup (lihat Breakeven R), SL naik mengikuti high dengan jarak = nilai ini × ATR. Mengunci profit sambil tetap riding tren.
+                <div class="hi"><span class="dn-eff">↑ Naik → SL lebih longgar, ride tren lebih jauh, profit bisa lebih besar</span><span class="up-eff">↓ Turun → SL ketat, keluar lebih cepat, profit terkunci lebih awal</span></div>
+              </div>
+              <div class="param-warn" id="w_trail"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Breakeven R <span id="lv_be">2.0</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_be" min="0.5" max="4.0" step="0.1" value="2.0">
+                <input type="number" id="n_be" min="0.5" max="4.0" step="0.1" value="2.0">
+              </div>
+              <div class="param-hint">Trailing stop baru aktif setelah profit ≥ nilai ini × risiko awal. Mencegah trailing stop prematur di awal trade.
+                <div class="hi"><span class="dn-eff">↑ Naik → trailing aktif lebih lambat, trade bisa balik rugi lebih lama</span><span class="up-eff">↓ Turun → trailing aktif sangat cepat, sering keluar sebelum tren berkembang</span></div>
+              </div>
+              <div class="param-warn" id="w_be"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Max Daily Drawdown (%) <span id="lv_dd_day">6.0</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_dd_day" min="1" max="20" step="0.5" value="6">
+                <input type="number" id="n_dd_day" min="1" max="20" step="0.5" value="6">
+              </div>
+              <div class="param-hint">Circuit breaker harian. Jika modal turun sebesar ini dalam 1 hari, bot berhenti trading sampai hari berikutnya. Aktif di mode live.
+                <div class="hi"><span class="dn-eff">↑ Naik → bot terus jalan meski hari buruk, risiko rugi lebih besar</span><span class="up-eff">↓ Turun → proteksi ketat, bot sering terhenti di volatile day</span></div>
+              </div>
+              <div class="param-warn" id="w_dd_day"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Max Total Drawdown (%) <span id="lv_dd_tot">25</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_dd_tot" min="5" max="50" step="1" value="25">
+                <input type="number" id="n_dd_tot" min="5" max="50" step="1" value="25">
+              </div>
+              <div class="param-hint">Circuit breaker total. Jika modal turun dari puncak sebesar ini, bot berhenti total. Proteksi terhadap kehilangan modal besar.
+                <div class="hi"><span class="dn-eff">↑ Naik → bot terus jalan meski drawdown dalam, risiko kehilangan lebih banyak</span><span class="up-eff">↓ Turun → stop lebih awal, modal lebih terlindungi</span></div>
+              </div>
+              <div class="param-warn" id="w_dd_tot"></div>
+            </div>
+            <div class="param-item">
+              <div class="param-label">Max Open Positions <span id="lv_max_pos">1</span></div>
+              <div class="param-row">
+                <input type="range"  id="r_max_pos" min="1" max="5" step="1" value="1">
+                <input type="number" id="n_max_pos" min="1" max="5" step="1" value="1">
+              </div>
+              <div class="param-hint">Jumlah posisi terbuka bersamaan. Bot saat ini hanya trading BTC/USDT 1 pair, jadi nilai &gt;1 tidak berdampak kecuali multi-pair diaktifkan.
+                <div class="hi"><span class="neu-eff">Saat ini hanya 1 pair aktif — biarkan di 1</span></div>
+              </div>
+              <div class="param-warn" id="w_max_pos"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+        <!-- ML SECTION -->
+        <div class="param-section">
+          <h3>Machine Learning · XGBoost Entry Scorer <span style="color:var(--muted);font-weight:400;font-size:9px;letter-spacing:1px">(EKSPERIMENTAL)</span></h3>
+          <div style="background:rgba(243,186,47,.05);border:1px solid rgba(243,186,47,.2);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-family:var(--mono);font-size:9.5px;color:#F3BA2F;line-height:1.7">
+            ⚠ ML filter saat ini <b>dinonaktifkan dari backtest</b> karena dilatih dari data sintetis.<br>
+            Aktifkan setelah mengumpulkan <b>minimal 100 trade nyata</b> dari exchange untuk hasil yang valid.
+          </div>
+          <div style="background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px">
+              <div>
+                <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--muted);margin-bottom:4px">STATUS MODEL</div>
+                <div id="mlStatusBadge" style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--muted)">Memuat...</div>
+                <div id="mlStatusDetail" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;line-height:1.7"></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;min-width:160px">
+                <div>
+                  <div style="font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:4px">THRESHOLD SKOR ML</div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <input type="range" id="r_ml_thresh" min="0.45" max="0.80" step="0.01" value="0.55" style="flex:1;-webkit-appearance:none;height:4px;background:var(--line-strong);border-radius:2px;outline:none;cursor:pointer">
+                    <input type="number" id="n_ml_thresh" min="0.45" max="0.80" step="0.01" value="0.55" style="width:56px;padding:4px 6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:12px;text-align:center">
+                  </div>
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px">Naik = lebih selektif (lebih sedikit trade)</div>
+                </div>
+              </div>
+            </div>
+            <div id="mlFeatBar" style="margin-top:14px;display:none">
+              <div style="font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:8px">FITUR TERPENTING</div>
+              <div id="mlFeatList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+            </div>
+          </div>
+          <button class="btn-save" id="btnTrainML" style="width:100%;background:linear-gradient(135deg,#F3BA2F,#FF9500);margin-bottom:0">
+            LATIH MODEL ML SEKARANG
+          </button>
+          <div id="mlTrainMsg" class="save-msg" style="margin-top:8px"></div>
+        </div>
+
+      </div>
+      <div class="modal-foot">
+        <button class="btn-reset" id="btnResetCfg">Reset Default</button>
+        <div id="saveMsg" class="save-msg"></div>
+        <button class="btn-save" id="btnSaveCfg">SIMPAN &amp; TERAPKAN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WALLET INFO BAR (muncul setelah connect) -->
+  <div class="wallet-bar" id="walletBar">
+    <div class="witem">
+      <div class="wlabel">Wallet Address</div>
+      <div class="wval cy" id="wAddress">—</div>
+    </div>
+    <div class="sep"></div>
+    <div class="witem">
+      <div class="wlabel">ETH Balance</div>
+      <div class="wval up" id="wBalance">—</div>
+    </div>
+    <div class="sep"></div>
+    <div class="witem">
+      <div class="wlabel">Jaringan</div>
+      <div id="wNetwork"><span class="net-badge"><span class="nd" id="netDot"></span><span id="netName">—</span></span></div>
+    </div>
+    <div class="wspacer"></div>
+    <button class="copy-btn" onclick="copyAddress()">Salin Alamat</button>
+    <button class="disconnect-btn" onclick="walletDisconnect()">Putuskan</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- MAIN -->
+  <div class="grid-main">
+    <!-- EQUITY -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Kurva Ekuitas</h2>
+        <div class="seg" id="rangeSeg">
+          <button data-r="30">30D</button>
+          <button data-r="90" class="on">90D</button>
+          <button data-r="180">ALL</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="equityChart"></canvas></div>
+      <div class="chart-foot">
+        <div class="legend">
+          <span><i style="background:#00E5D4;box-shadow:0 0 8px #00E5D4"></i>Ekuitas</span>
+          <span><i style="background:#4C5A6E"></i>Modal awal</span>
+        </div>
+        <div id="eqRange">—</div>
+      </div>
+    </div>
+
+    <!-- SIGNAL PIPELINE (signature) -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Signal Pipeline</h2>
+        <span class="tag">FILTER · TRIGGER · CONFIRM</span>
+      </div>
+      <div class="signal-body">
+        <div class="pipe" id="pipe"></div>
+
+        <div class="verdict">
+          <div>
+            <div class="vl">KEPUTUSAN BOT</div>
+            <div class="vv" id="verdict">ENTER LONG</div>
+          </div>
+          <div style="text-align:right">
+            <div class="vl">POSISI</div>
+            <div class="vv" id="posState" style="font-size:14px">1 OPEN</div>
+          </div>
+        </div>
+
+        <div class="gauges">
+          <div class="gauge">
+            <svg id="rsiGauge" viewBox="0 0 120 72"></svg>
+            <div class="gv" id="rsiVal">—</div>
+            <div class="gl">RSI · 14</div>
+          </div>
+          <div class="gauge">
+            <svg id="adxGauge" viewBox="0 0 120 72"></svg>
+            <div class="gv" id="adxVal">—</div>
+            <div class="gl">ADX · TREND</div>
+          </div>
+        </div>
+
+        <div class="emas" id="emaRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="grid-bottom">
+    <div class="panel">
+      <div class="panel-head"><h2>Posisi Terbuka</h2><span class="tag" id="posCount">—</span></div>
+      <table>
+        <thead><tr><th>Aset</th><th>Entry</th><th>SL / TP</th><th>Harga</th><th>P&L</th></tr></thead>
+        <tbody id="posBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Riwayat Trade</h2><span class="tag" id="tradeStats">—</span></div>
+      <table>
+        <thead><tr><th>Waktu</th><th>Sisi</th><th>R</th><th>Alasan</th><th>P&L</th></tr></thead>
+        <tbody id="tradeBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <b>AETHER Command Deck</b> · Tampilan ini hanya monitoring. Edukasi/teknis, bukan nasihat keuangan.
+    Hasil masa lalu bukan jaminan masa depan.<br>
+    <span class="conn"><span class="d"></span><span id="connState">MODE DEMO — menampilkan data contoh (jalankan dashboard_server.py untuk data bot sungguhan)</span></span>
+  </footer>
+</div>
+
+<script>
+// ============================================================
+//  DATA  — coba ambil dari backend; kalau tidak ada, pakai demo.
+//  Angka demo mengikuti hasil backtest nyata bot (return +12.5%).
+// ============================================================
+const API = (location.protocol==='http:'||location.protocol==='https:') ? '/api' : null;
+
+function genEquity(n, start, end){
+  // kurva naik realistis dengan satu drawdown
+  const pts=[]; let v=start;
+  for(let i=0;i<n;i++){
+    const prog=i/(n-1);
+    const drift=(end-start)/n;
+    const dd = (prog>0.45&&prog<0.62)? -start*0.0016 : 0;           // fase drawdown
+    const noise=(Math.sin(i*0.7)+Math.sin(i*0.23))*start*0.0011;
+    v = v + drift + dd + noise;
+    pts.push(Math.max(v, start*0.9));
+  }
+  pts[pts.length-1]=end;
+  return pts;
+}
+
+const DEMO = {
+  status:{running:true, dry_run:true, pair:"BTC/USDT", tf:"1H",
+          price:67250.40, change_pct:1.84},
+  kpis:{
+    equity:11251.88, initial:10000, total_return:12.52,
+    win_rate:48.7, profit_factor:1.50, open_pnl:184.20, max_dd:-6.05,
+    trades:39
+  },
+  equity: genEquity(90,10000,11251.88),
+  signal:{
+    rsi:61.2, adx:28.3,
+    ema_fast:66980.5, ema_slow:66120.8, ema_trend:63340.2, close:67250.4,
+    stages:[
+      {code:"F", name:"Filter · Regime", pass:true,
+       detail:"Harga > EMA200 (uptrend) · ADX 28.3 > 25 (tren kuat)"},
+      {code:"T", name:"Trigger · Struktur", pass:true,
+       detail:"EMA20 > EMA50 — struktur bullish (golden cross)"},
+      {code:"C", name:"Confirm · Momentum", pass:true,
+       detail:"RSI 61.2 dalam 50–70 (naik, belum overbought)"}
+    ],
+    verdict:"ENTER LONG", position:"1 OPEN"
+  },
+  positions:[
+    {sym:"BTC/USDT", side:"long", entry:66120.80, sl:64890.20, tp:68582.00,
+     price:67250.40, pnl:184.20, pnl_pct:1.71}
+  ],
+  trades:[
+    {time:"14:00", side:"long", r:"+2.0", reason:"take_profit", pnl:197.24},
+    {time:"09:00", side:"long", r:"-1.0", reason:"stop_loss",  pnl:-124.78},
+    {time:"02:00", side:"long", r:"+1.6", reason:"signal_exit", pnl:158.40},
+    {time:"19:00", side:"long", r:"+2.0", reason:"take_profit", pnl:201.10},
+    {time:"11:00", side:"long", r:"-1.0", reason:"stop_loss",  pnl:-119.50},
+    {time:"04:00", side:"long", r:"+0.8", reason:"signal_exit", pnl:88.30},
+    {time:"21:00", side:"long", r:"+2.0", reason:"take_profit", pnl:194.60}
+  ]
+};
+
+let DATA = DEMO;
+let currentRange = 90;
+
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const fmt=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sign=n=>(n>=0?'+':'');
+
+function animateNumber(el,to,dur=900,dec=2,pre='',suf=''){
+  const start=performance.now();
+  function step(t){
+    const p=Math.min((t-start)/dur,1);
+    const e=1-Math.pow(1-p,3);
+    el.textContent=pre+fmt(to*e,dec)+suf;
+    if(p<1)requestAnimationFrame(step);else el.textContent=pre+fmt(to,dec)+suf;
+  }
+  requestAnimationFrame(step);
+}
+
+// ---------- KPIs ----------
+function sparkline(data,color){
+  const w=120,h=38,mn=Math.min(...data),mx=Math.max(...data),r=mx-mn||1;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*w},${h-((v-mn)/r)*(h-6)-3}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.7"/>
+  </svg>`;
+}
+function renderKPIs(){
+  const k=DATA.kpis, eq=DATA.equity;
+  const cards=[
+    {label:"Ekuitas", val:k.equity, pre:"$", dec:2, cls:"", meta:`modal awal $${fmt(k.initial,0)}`, spark:sparkline(eq,'#00E5D4'), corner:"USDT"},
+    {label:"Total Return", val:k.total_return, suf:"%", pre:sign(k.total_return), dec:2, cls:k.total_return>=0?'up':'down', meta:"sejak inisiasi", spark:sparkline(eq,k.total_return>=0?'#2DD4A7':'#FF5C7C'), corner:"PnL"},
+    {label:"Win Rate", val:k.win_rate, suf:"%", dec:1, cls:"cy", meta:`${k.trades} trade`, spark:sparkline([40,46,44,49,47,48.7],'#00E5D4'), corner:"HIT"},
+    {label:"Profit Factor", val:k.profit_factor, dec:2, cls:k.profit_factor>=1?'up':'down', meta:k.profit_factor>=1.2?'edge sehat':'edge lemah', spark:sparkline([1.1,1.3,1.2,1.45,1.5],'#2DD4A7'), corner:"PF"},
+    {label:"Max Drawdown", val:k.max_dd, suf:"%", dec:2, cls:"down", meta:"penurunan terdalam", spark:sparkline([0,-2,-4,-6,-3,-1],'#FF5C7C'), corner:"DD"}
+  ];
+  $('#kpis').innerHTML=cards.map(c=>`
+    <div class="kpi">
+      <div class="corner">${c.corner}</div>
+      <div class="label">${c.label}</div>
+      <div class="val ${c.cls}" data-v="${c.val}" data-pre="${c.pre||''}" data-suf="${c.suf||''}" data-dec="${c.dec}">—</div>
+      <div class="meta">${c.meta}</div>
+      ${c.spark}
+    </div>`).join('');
+  document.querySelectorAll('.kpi .val').forEach(el=>{
+    animateNumber(el,parseFloat(el.dataset.v),1000,parseInt(el.dataset.dec),el.dataset.pre,el.dataset.suf);
+  });
+}
+
+// ---------- Equity chart (canvas, glow) ----------
+function drawEquity(){
+  const cv=$('#equityChart'), dpr=window.devicePixelRatio||1;
+  const rect=cv.getBoundingClientRect();
+  cv.width=rect.width*dpr; cv.height=rect.height*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  const W=rect.width,H=rect.height,pad={l:8,r:8,t:14,b:18};
+  ctx.clearRect(0,0,W,H);
+
+  let data=DATA.equity.slice(-currentRange);
+  const mn=Math.min(...data,DATA.kpis.initial), mx=Math.max(...data,DATA.kpis.initial);
+  const r=(mx-mn)||1;
+  const X=i=>pad.l+(i/(data.length-1))*(W-pad.l-pad.r);
+  const Y=v=>pad.t+(1-(v-mn)/r)*(H-pad.t-pad.b);
+
+  // gridlines
+  ctx.strokeStyle='rgba(120,200,220,0.07)';ctx.lineWidth=1;ctx.font='10px JetBrains Mono';ctx.fillStyle='#4C5A6E';
+  for(let g=0;g<=4;g++){
+    const yy=pad.t+(g/4)*(H-pad.t-pad.b);
+    ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(W-pad.r,yy);ctx.stroke();
+    const val=mx-(g/4)*r;
+    ctx.fillText('$'+Math.round(val).toLocaleString(),pad.l+2,yy-4);
+  }
+
+  // initial capital baseline
+  const baseY=Y(DATA.kpis.initial);
+  ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(76,90,110,0.7)';ctx.beginPath();
+  ctx.moveTo(pad.l,baseY);ctx.lineTo(W-pad.r,baseY);ctx.stroke();ctx.setLineDash([]);
+
+  // area fill
+  const grad=ctx.createLinearGradient(0,pad.t,0,H);
+  grad.addColorStop(0,'rgba(0,229,212,0.28)');grad.addColorStop(1,'rgba(0,229,212,0.0)');
+  ctx.beginPath();ctx.moveTo(X(0),Y(data[0]));
+  data.forEach((v,i)=>ctx.lineTo(X(i),Y(v)));
+  ctx.lineTo(X(data.length-1),H-pad.b);ctx.lineTo(X(0),H-pad.b);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+
+  // glow line
+  ctx.beginPath();ctx.moveTo(X(0),Y(data[0]));
+  data.forEach((v,i)=>ctx.lineTo(X(i),Y(v)));
+  ctx.shadowColor='rgba(0,229,212,0.8)';ctx.shadowBlur=14;
+  ctx.strokeStyle='#00E5D4';ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.stroke();
+  ctx.shadowBlur=0;
+
+  // current dot
+  const lx=X(data.length-1),ly=Y(data[data.length-1]);
+  ctx.beginPath();ctx.arc(lx,ly,4.5,0,7);ctx.fillStyle='#00E5D4';ctx.fill();
+  ctx.beginPath();ctx.arc(lx,ly,9,0,7);ctx.strokeStyle='rgba(0,229,212,0.4)';ctx.lineWidth=1.5;ctx.stroke();
+
+  $('#eqRange').textContent=`min $${fmt(mn,0)} · max $${fmt(mx,0)} · ${data.length} candle`;
+}
+
+// ---------- Signal pipeline ----------
+function renderPipe(){
+  const s=DATA.signal;
+  $('#pipe').innerHTML=s.stages.map(st=>`
+    <div class="stage ${st.pass?'pass':'fail'}">
+      <div class="node">${st.code}</div>
+      <div class="info"><div class="t">${st.name}</div><div class="d">${st.detail}</div></div>
+      <div class="chk ${st.pass?'ok':'no'}">${st.pass?'PASS':'WAIT'}</div>
+    </div>`).join('');
+  const allPass=s.stages.every(x=>x.pass);
+  const v=$('#verdict');
+  v.textContent=s.verdict;
+  v.style.color=allPass?'var(--up)':'var(--muted)';
+  $('#posState').textContent=s.position;
+
+  // EMA rows
+  $('#emaRows').innerHTML=[
+    ['EMA 20 (fast)',s.ema_fast],['EMA 50 (slow)',s.ema_slow],
+    ['EMA 200 (trend)',s.ema_trend],['Harga (close)',s.close]
+  ].map(([k,val])=>`<div class="ema-row"><span class="k">${k}</span><span>$${fmt(val,1)}</span></div>`).join('');
+}
+
+// gauge (semicircle)
+function drawGauge(id,value,max,zones){
+  const svg=document.getElementById(id);
+  const cx=60,cy=60,rad=44, a0=Math.PI, a1=0;
+  function pt(ang,rr=rad){return [cx+rr*Math.cos(ang),cy-rr*Math.sin(ang)];}
+  function arc(from,to,color,w){
+    const f=a0-(from/max)*Math.PI, t=a0-(to/max)*Math.PI;
+    const [x0,y0]=pt(f),[x1,y1]=pt(t);
+    const large=(Math.abs(t-f)>Math.PI)?1:0;
+    return `<path d="M${x0} ${y0} A${rad} ${rad} 0 ${large} 1 ${x1} ${y1}" stroke="${color}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  }
+  let html='';
+  // track
+  html+=arc(0,max,'rgba(120,200,220,0.10)',7);
+  // zones
+  zones.forEach(z=>{html+=arc(z.from,z.to,z.color,7);});
+  // needle value arc
+  const vfrac=Math.min(value,max);
+  const ang=a0-(vfrac/max)*Math.PI;
+  const [nx,ny]=pt(ang,rad);
+  html+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#fff" stroke-width="2"/>`;
+  html+=`<circle cx="${cx}" cy="${cy}" r="3.5" fill="#00E5D4"/>`;
+  svg.innerHTML=html;
+}
+
+function renderGauges(){
+  const s=DATA.signal;
+  drawGauge('rsiGauge',s.rsi,100,[
+    {from:0,to:30,color:'#2DD4A7'},{from:30,to:70,color:'#00E5D4'},{from:70,to:100,color:'#FF5C7C'}
+  ]);
+  drawGauge('adxGauge',s.adx,60,[
+    {from:0,to:25,color:'rgba(123,138,156,.6)'},{from:25,to:60,color:'#7C6FF0'}
+  ]);
+  $('#rsiVal').textContent=fmt(s.rsi,1);
+  $('#rsiVal').className='gv '+(s.rsi>70?'down':s.rsi<30?'up':'cy');
+  $('#adxVal').textContent=fmt(s.adx,1);
+  $('#adxVal').className='gv '+(s.adx>25?'cy':'');
+}
+
+// ---------- Tables ----------
+function renderTables(){
+  // positions
+  const pb=$('#posBody');
+  if(!DATA.positions.length){
+    pb.innerHTML=`<tr><td colspan="5" class="empty">Tidak ada posisi terbuka. Bot menunggu sinyal.</td></tr>`;
+  }else{
+    pb.innerHTML=DATA.positions.map(p=>`
+      <tr>
+        <td><span class="side ${p.side}">${p.side.toUpperCase()}</span> ${p.sym}</td>
+        <td>$${fmt(p.entry,1)}</td>
+        <td><span class="down">$${fmt(p.sl,0)}</span> / <span class="up">$${fmt(p.tp,0)}</span></td>
+        <td class="live-cell">$${fmt(p.price,1)}</td>
+        <td class="${p.pnl>=0?'up':'down'}">${sign(p.pnl)}$${fmt(Math.abs(p.pnl),2)}<br><span class="reason">${sign(p.pnl_pct)}${fmt(p.pnl_pct,2)}%</span></td>
+      </tr>`).join('');
+  }
+  $('#posCount').textContent=`${DATA.positions.length} AKTIF`;
+
+  // trades
+  const tb=$('#tradeBody');
+  tb.innerHTML=DATA.trades.map(t=>`
+    <tr>
+      <td>${t.time}</td>
+      <td><span class="side ${t.side}">${t.side.toUpperCase()}</span></td>
+      <td class="${t.r.startsWith('+')?'up':'down'}">${t.r}R</td>
+      <td><span class="reason">${t.reason}</span></td>
+      <td class="${t.pnl>=0?'up':'down'}">${sign(t.pnl)}$${fmt(Math.abs(t.pnl),2)}</td>
+    </tr>`).join('');
+  const wins=DATA.trades.filter(t=>t.pnl>0).length;
+  $('#tradeStats').textContent=`${wins}W / ${DATA.trades.length-wins}L`;
+}
+
+// ---------- header ----------
+function renderHeader(){
+  const s=DATA.status;
+  $('#livePrice').textContent='$'+fmt(s.price,2);
+  $('#pairLabel').textContent=`${s.pair} · ${s.tf}`;
+  const chg=$('#priceChg');
+  chg.textContent=sign(s.change_pct)+fmt(s.change_pct,2)+'%';
+  chg.className='chg '+(s.change_pct>=0?'up':'down');
+  $('#botStatus').textContent=s.running?'RUNNING':'STOPPED';
+  const mp=$('#modePill');
+  mp.textContent=s.dry_run?'DRY-RUN':'LIVE';
+  mp.className='mode-pill'+(s.dry_run?'':' live');
+}
+
+function renderAll(){
+  renderHeader();renderKPIs();drawEquity();renderPipe();renderGauges();renderTables();
+}
+
+// clock
+function tick(){
+  const d=new Date();
+  $('#clock').textContent=d.toLocaleTimeString('en-GB')+' UTC'+(d.getTimezoneOffset()<=0?'+':'')+(-d.getTimezoneOffset()/60);
+}
+setInterval(tick,1000);tick();
+
+// range buttons
+$('#rangeSeg').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.classList.remove('on'));
+  e.target.classList.add('on');
+  currentRange=parseInt(e.target.dataset.r);
+  drawEquity();
+});
+window.addEventListener('resize',drawEquity);
+
+// ============================================================
+//  METAMASK WALLET INTEGRATION
+// ============================================================
+const NETWORKS = {
+  '0x1':      {name:'Ethereum',  color:'#627EEA'},
+  '0x38':     {name:'BSC',       color:'#F3BA2F'},
+  '0x89':     {name:'Polygon',   color:'#8247E5'},
+  '0xa':      {name:'Optimism',  color:'#FF0420'},
+  '0xa4b1':   {name:'Arbitrum',  color:'#28A0F0'},
+  '0x2105':   {name:'Base',      color:'#0052FF'},
+  '0xaa36a7': {name:'Sepolia',   color:'#7B8A9C'},
+  '0x61':     {name:'BSC Test',  color:'#7B8A9C'},
+};
+
+let walletAddress = null;
+let walletChainId = null;
+
+function shortAddr(addr){
+  return addr.slice(0,6)+'...'+addr.slice(-4);
+}
+
+function weiToEth(hex){
+  const wei = BigInt(hex);
+  const eth = Number(wei) / 1e18;
+  return eth.toFixed(4);
+}
+
+function updateNetworkBadge(chainId){
+  var net = NETWORKS[chainId] || {name:'Chain '+parseInt(chainId,16), color:'#7B8A9C'};
+  document.getElementById('netName').textContent = net.name;
+  document.getElementById('netDot').style.background = net.color;
+  document.getElementById('netDot').style.boxShadow = '0 0 8px ' + net.color;
+}
+
+async function refreshBalance(address){
+  var prov = _mmProvider || window.ethereum;
+  if(!prov || !address) return;
+  try{
+    var bal = await prov.request({
+      method: 'eth_getBalance',
+      params: [address, 'latest']
+    });
+    document.getElementById('wBalance').textContent = weiToEth(bal) + ' ETH';
+  }catch(e){ document.getElementById('wBalance').textContent = '—'; }
+}
+
+function setWalletConnected(address, chainId){
+  walletAddress = address;
+  walletChainId = chainId;
+  var btn = document.getElementById('walletBtn');
+  btn.classList.add('connected');
+  btn.classList.remove('no-mm');
+  document.getElementById('walletBtnText').textContent = shortAddr(address);
+  document.getElementById('wAddress').textContent = shortAddr(address);
+  updateNetworkBadge(chainId);
+  refreshBalance(address);
+  document.getElementById('walletBar').classList.add('show');
+  checkAdminAccess(address);
+}
+
+function setWalletDisconnected(){
+  walletAddress = null;
+  var btn = document.getElementById('walletBtn');
+  btn.classList.remove('connected','no-mm');
+  document.getElementById('walletBtnText').textContent = 'Connect MetaMask';
+  document.getElementById('walletBar').classList.remove('show');
+  checkAdminAccess(null);
+}
+
+// ============================================================
+//  ADMIN PANEL
+// ============================================================
+var ADMIN_WALLET = '0x17627159a1de8cf148f7c6f7744bbd4697c0bf7b';
+
+var DEFAULT_CFG = {
+  st_period:7, st_mult:3.0, adx_min:15, rsi_min:35, rsi_max:72, rsi_exit:78,
+  risk_pt:2.0, atr_sl:2.0, rr:3.0, trail:2.5, be:2.0, dd_day:6.0, dd_tot:25, max_pos:1
+};
+
+// Pasang sync slider ↔ number input
+var _paramDefs = [
+  {id:'st_period', dec:0}, {id:'st_mult', dec:1}, {id:'adx_min', dec:0},
+  {id:'rsi_min', dec:0},   {id:'rsi_max', dec:0}, {id:'rsi_exit', dec:0},
+  {id:'risk_pt', dec:1},   {id:'atr_sl', dec:1},  {id:'rr', dec:1},
+  {id:'trail', dec:1},     {id:'be', dec:1},       {id:'dd_day', dec:1},
+  {id:'dd_tot', dec:0},    {id:'max_pos', dec:0}
+];
+
+function _syncParam(id, val, dec){
+  var r = document.getElementById('r_'+id);
+  var n = document.getElementById('n_'+id);
+  var lv= document.getElementById('lv_'+id);
+  if(!r) return;
+  var v = parseFloat(val).toFixed(dec);
+  r.value = v; n.value = v; lv.textContent = v;
+}
+
+// Warning rules: {id, check(v)→{cls,msg} or null}
+var _WARNINGS = {
+  st_period: function(v){ if(v<=4) return {c:'danger',m:'⚠ Terlalu pendek! Sinyal sangat sering dan banyak false signal di sideways market.'}; if(v>=20) return {c:'caution',m:'⚡ Lag sangat besar. Bot lambat tangkap awal tren baru.'}; return null; },
+  st_mult:   function(v){ if(v<2.0) return {c:'danger',m:'⚠ Terlalu sempit! Bot akan whipsaw bolak-balik di pasar normal.'}; if(v>5.0) return {c:'caution',m:'⚡ Band sangat lebar. Sinyal sangat langka, mungkin melewatkan banyak tren.'}; return null; },
+  adx_min:   function(v){ if(v<10) return {c:'danger',m:'⚠ Filter tren terlalu longgar! Bot akan sering masuk di pasar sideways.'}; if(v>30) return {c:'caution',m:'⚡ Filter terlalu ketat. Bot hanya trade di tren kuat sekali yang langka.'}; return null; },
+  rsi_min:   function(v){ if(v<25) return {c:'caution',m:'⚡ Terlalu rendah. Bisa masuk di momentum sangat lemah, risiko false entry.'}; return null; },
+  rsi_max:   function(v){ if(v>82) return {c:'danger',m:'⚠ Terlalu tinggi! Entry di RSI ekstrem overbought, momentum sudah hampir habis.'}; return null; },
+  rsi_exit:  function(v){ if(v<70) return {c:'caution',m:'⚡ Exit terlalu awal. Banyak tren kuat dipotong sebelum mencapai TP.'}; if(v>90) return {c:'caution',m:'⚡ Exit sangat terlambat. Bisa kehilangan profit besar saat reversal cepat.'}; return null; },
+  risk_pt:   function(v){ if(v>3.0) return {c:'danger',m:'⚠ RISIKO TINGGI! Di atas 3% per trade, 10 loss beruntun = kehilangan ~26% modal.'}; if(v>2.0) return {c:'caution',m:'⚡ Agresif. Pastikan win rate dan R/R cukup tinggi untuk mendukung risk ini.'}; return null; },
+  atr_sl:    function(v){ if(v<1.2) return {c:'danger',m:'⚠ SL terlalu ketat! Sering kena stop prematur di volatilitas BTC normal.'}; if(v>4.0) return {c:'caution',m:'⚡ SL sangat lebar. Ukuran posisi kecil, profit per trade menjadi kecil.'}; return null; },
+  rr:        function(v){ if(v<1.5) return {c:'danger',m:'⚠ RR terlalu kecil! Butuh win rate >60% agar profitable. Tidak disarankan.'}; if(v>5.0) return {c:'caution',m:'⚡ Target terlalu jauh. TP jarang tercapai, banyak trade ditutup trailing stop.'}; return null; },
+  trail:     function(v){ if(v<1.0) return {c:'danger',m:'⚠ Trailing terlalu ketat! Sering keluar di retracement normal sebelum tren lanjut.'}; if(v>4.5) return {c:'caution',m:'⚡ Trailing sangat longgar. Profit yang sudah terkumpul bisa banyak terserahkan balik.'}; return null; },
+  be:        function(v){ if(v<1.0) return {c:'danger',m:'⚠ Breakeven terlalu cepat! Trailing aktif sebelum trade berkembang, sering exit prematur.'}; return null; },
+  dd_day:    function(v){ if(v>12) return {c:'danger',m:'⚠ Circuit breaker harian sangat longgar. Bisa rugi besar dalam 1 hari di kondisi ekstrem.'}; if(v<2.5) return {c:'caution',m:'⚡ Terlalu ketat. Bot mungkin berhenti di hari normal karena volatilitas biasa.'}; return null; },
+  dd_tot:    function(v){ if(v>40) return {c:'danger',m:'⚠ Drawdown total sangat longgar! Bisa kehilangan 40%+ modal sebelum bot berhenti.'}; return null; },
+  max_pos:   function(v){ if(v>1) return {c:'caution',m:'⚡ Bot saat ini hanya 1 pair (BTC/USDT). Nilai >1 tidak berdampak tanpa multi-pair.'}; return null; }
+};
+
+function _updateWarning(id, val){
+  var el = document.getElementById('w_'+id);
+  if(!el) return;
+  var fn = _WARNINGS[id];
+  if(!fn){ el.className='param-warn'; el.textContent=''; return; }
+  var w = fn(parseFloat(val));
+  if(w){ el.textContent=w.m; el.className='param-warn show '+w.c; }
+  else  { el.textContent=''; el.className='param-warn'; }
+}
+
+function _updateBotProfile(){
+  function v(id){ var el=document.getElementById('n_'+id); return el?parseFloat(el.value):0; }
+  // Hitung skor agresivitas 0–100
+  var score = 0;
+  score += (v('risk_pt') - 0.5) / 4.5 * 30;      // risk/trade: bobot 30
+  score += (v('rr') - 1.0) / 5.0 * 15;            // rr tinggi = lebih agresif
+  score += (1 - (v('adx_min') - 5) / 35) * 15;    // adx rendah = lebih agresif
+  score += (v('dd_day') - 1) / 19 * 15;            // dd_day tinggi = lebih agresif
+  score += (v('dd_tot') - 5) / 45 * 10;            // dd_tot tinggi = lebih agresif
+  score += (1 - (v('atr_sl') - 0.5) / 4.5) * 10;  // atr_sl rendah = lebih agresif (ketat)
+  score += (1 - (v('trail') - 0.5) / 4.5) * 5;    // trailing ketat = agresif
+  score = Math.max(0, Math.min(100, score));
+
+  var colors = score < 30 ? '#2DD4A7' : score < 55 ? '#7C6FF0' : score < 75 ? '#F3BA2F' : '#FF5C7C';
+  var labels = score < 30 ? 'KONSERVATIF' : score < 55 ? 'BALANCED' : score < 75 ? 'AGRESIF' : '⚠ SANGAT AGRESIF';
+
+  document.getElementById('profileFill').style.width  = score+'%';
+  document.getElementById('profileFill').style.background = colors;
+  document.getElementById('profileThumb').style.left  = score+'%';
+  document.getElementById('profileThumb').style.background = colors;
+  var badge = document.getElementById('profileBadge');
+  badge.textContent = labels;
+  badge.style.background = colors+'22';
+  badge.style.color = colors;
+  badge.style.border = '1px solid '+colors+'55';
+
+  // Update stats
+  var rr = v('rr'); var adx = v('adx_min');
+  var tradeEst = adx >= 25 ? '2-4' : adx >= 18 ? '4-8' : '8-15';
+  document.getElementById('pTradeEst').textContent = tradeEst;
+  document.getElementById('pCapEst').textContent   = v('risk_pt').toFixed(1)+'%';
+  document.getElementById('pDDEst').textContent    = v('dd_day').toFixed(1)+'%';
+}
+
+function _initParamListeners(){
+  _paramDefs.forEach(function(p){
+    var r = document.getElementById('r_'+p.id);
+    var n = document.getElementById('n_'+p.id);
+    if(!r) return;
+    r.addEventListener('input', function(){
+      _syncParam(p.id, r.value, p.dec);
+      _updateWarning(p.id, r.value);
+      _updateBotProfile();
+    });
+    n.addEventListener('input', function(){
+      _syncParam(p.id, n.value, p.dec);
+      _updateWarning(p.id, n.value);
+      _updateBotProfile();
+    });
+  });
+}
+
+async function _loadCfgIntoModal(){
+  try{
+    var res = await fetch('/api/config',{cache:'no-store'});
+    if(!res.ok) return;
+    var c = await res.json();
+    var s = c.strategy; var r = c.risk;
+    _syncParam('st_period', s.supertrend_period, 0);
+    _syncParam('st_mult',   s.supertrend_mult,   1);
+    _syncParam('adx_min',   s.adx_min,  0);
+    _syncParam('rsi_min',   s.rsi_min,  0);
+    _syncParam('rsi_max',   s.rsi_max,  0);
+    _syncParam('rsi_exit',  s.rsi_exit, 0);
+    _syncParam('risk_pt',   +(r.risk_per_trade*100).toFixed(1), 1);
+    _syncParam('atr_sl',    r.atr_stop_multiplier, 1);
+    _syncParam('rr',        r.risk_reward_ratio,   1);
+    _syncParam('trail',     r.trailing_stop_atr,   1);
+    _syncParam('be',        r.breakeven_r,         1);
+    _syncParam('dd_day',    +(r.max_daily_drawdown*100).toFixed(1), 1);
+    _syncParam('dd_tot',    +(r.max_total_drawdown*100).toFixed(0), 0);
+    _syncParam('max_pos',   r.max_open_positions,  0);
+    // Update warnings dan profile setelah load
+    _paramDefs.forEach(function(p){
+      var n = document.getElementById('n_'+p.id);
+      if(n){ _updateWarning(p.id, n.value); }
+    });
+    _updateBotProfile();
+  }catch(e){}
+}
+
+function _collectCfg(){
+  function v(id){ return parseFloat(document.getElementById('n_'+id).value); }
+  return {
+    strategy:{
+      supertrend_period: Math.round(v('st_period')),
+      supertrend_mult:   v('st_mult'),
+      adx_min:  Math.round(v('adx_min')),
+      rsi_min:  Math.round(v('rsi_min')),
+      rsi_max:  Math.round(v('rsi_max')),
+      rsi_exit: Math.round(v('rsi_exit')),
+    },
+    risk:{
+      risk_per_trade:      +(v('risk_pt')/100).toFixed(4),
+      atr_stop_multiplier: v('atr_sl'),
+      risk_reward_ratio:   v('rr'),
+      trailing_stop_atr:   v('trail'),
+      breakeven_r:         v('be'),
+      max_daily_drawdown:  +(v('dd_day')/100).toFixed(4),
+      max_total_drawdown:  +(v('dd_tot')/100).toFixed(4),
+      max_open_positions:  Math.round(v('max_pos')),
+    }
+  };
+}
+
+function openAdminPanel(){
+  document.getElementById('adminModal').classList.add('show');
+  _loadCfgIntoModal();
+  document.getElementById('saveMsg').className = 'save-msg';
+  if(typeof loadMLStatus === 'function') loadMLStatus();
+}
+function closeAdminPanel(){
+  document.getElementById('adminModal').classList.remove('show');
+}
+
+function checkAdminAccess(addr){
+  var isAdmin = addr && addr.toLowerCase() === ADMIN_WALLET.toLowerCase();
+  var btn = document.getElementById('adminBtn');
+  if(isAdmin){ btn.classList.add('show'); }
+  else { btn.classList.remove('show'); closeAdminPanel(); }
+}
+
+// Inisialisasi setelah DOM
+document.addEventListener('DOMContentLoaded', function(){
+  _initParamListeners();
+
+  document.getElementById('adminBtn').addEventListener('click', openAdminPanel);
+  document.getElementById('modalClose').addEventListener('click', closeAdminPanel);
+  document.getElementById('adminModal').addEventListener('click', function(e){
+    if(e.target === this) closeAdminPanel();
+  });
+
+  // Reset ke default
+  document.getElementById('btnResetCfg').addEventListener('click', function(){
+    var d = DEFAULT_CFG;
+    _syncParam('st_period',d.st_period,0); _syncParam('st_mult',d.st_mult,1);
+    _syncParam('adx_min',d.adx_min,0);    _syncParam('rsi_min',d.rsi_min,0);
+    _syncParam('rsi_max',d.rsi_max,0);    _syncParam('rsi_exit',d.rsi_exit,0);
+    _syncParam('risk_pt',d.risk_pt,1);    _syncParam('atr_sl',d.atr_sl,1);
+    _syncParam('rr',d.rr,1);              _syncParam('trail',d.trail,1);
+    _syncParam('be',d.be,1);              _syncParam('dd_day',d.dd_day,1);
+    _syncParam('dd_tot',d.dd_tot,0);      _syncParam('max_pos',d.max_pos,0);
+  });
+
+  // Simpan
+  // ML threshold sync
+  var rMlT = document.getElementById('r_ml_thresh');
+  var nMlT = document.getElementById('n_ml_thresh');
+  if(rMlT){
+    rMlT.addEventListener('input', function(){ nMlT.value = parseFloat(rMlT.value).toFixed(2); });
+    nMlT.addEventListener('input', function(){ rMlT.value = nMlT.value; });
+  }
+
+  // Load ML status
+  async function loadMLStatus(){
+    try{
+      var res = await fetch('/api/ml/status', {cache:'no-store'});
+      var d = await res.json();
+      var badge = document.getElementById('mlStatusBadge');
+      var detail = document.getElementById('mlStatusDetail');
+      var featBar = document.getElementById('mlFeatBar');
+      var featList = document.getElementById('mlFeatList');
+      if(d.loaded){
+        badge.textContent = 'AKTIF';
+        badge.style.color = 'var(--up)';
+        detail.innerHTML =
+          'Sampel training: <b style="color:var(--text)">'+(d.train_samples||'?')+'</b> trade<br>'+
+          'Threshold: <b style="color:var(--cy)">'+(d.threshold||0.55)+'</b> &nbsp;·&nbsp; '+
+          'Sinyal dengan prob < threshold akan dibuang';
+        if(nMlT) nMlT.value = rMlT.value = d.threshold||0.55;
+        // Feature importance
+        if(d.top_features && Object.keys(d.top_features).length){
+          featBar.style.display='block';
+          featList.innerHTML='';
+          var entries = Object.entries(d.top_features).sort((a,b)=>b[1]-a[1]);
+          entries.forEach(function(e){
+            var pct = Math.round(e[1]*100);
+            var el = document.createElement('div');
+            el.style.cssText='font-family:var(--mono);font-size:9px;background:rgba(124,111,240,.1);border:1px solid rgba(124,111,240,.2);border-radius:8px;padding:4px 9px;color:var(--violet)';
+            el.textContent = e[0]+' '+pct+'%';
+            featList.appendChild(el);
+          });
+        }
+      } else {
+        badge.textContent = 'BELUM DILATIH';
+        badge.style.color = 'var(--muted)';
+        detail.textContent = d.message || 'Klik "Latih Model" untuk memulai.';
+        featBar.style.display='none';
+      }
+    }catch(e){
+      document.getElementById('mlStatusBadge').textContent = 'Tidak dapat terhubung ke server';
+    }
+  }
+
+  // Train ML button
+  document.getElementById('btnTrainML').addEventListener('click', async function(){
+    var btn = this;
+    var msg = document.getElementById('mlTrainMsg');
+    var thresh = parseFloat(document.getElementById('n_ml_thresh').value) || 0.55;
+    btn.disabled = true;
+    btn.textContent = 'Melatih model... (20-60 detik)';
+    msg.className='save-msg';
+    try{
+      var res = await fetch('/api/ml/train',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Wallet-Address':walletAddress||''},
+        body: JSON.stringify({threshold: thresh, n_seeds: 12})
+      });
+      var d = await res.json();
+      if(res.ok && d.ok){
+        var wr_imp = (d.filtered_win_rate_pct - d.raw_win_rate_pct).toFixed(1);
+        msg.innerHTML =
+          '✓ Model berhasil dilatih!<br>'+
+          'Win rate: <b>'+d.raw_win_rate_pct+'%</b> → <b>'+d.filtered_win_rate_pct+'%</b> (+'+wr_imp+'%)<br>'+
+          'CV AUC: <b>'+d.cv_auc+'</b> · Sampel: <b>'+d.samples_total+'</b><br>'+
+          'Sinyal dibuang: <b>'+d.signals_rejected_pct+'%</b>';
+        msg.className='save-msg ok';
+        loadMLStatus();
+      } else {
+        msg.textContent = '✗ '+(d.error||'Training gagal');
+        msg.className='save-msg err';
+      }
+    }catch(e){
+      msg.textContent = '✗ Tidak dapat terhubung ke server';
+      msg.className='save-msg err';
+    }
+    btn.disabled=false;
+    btn.textContent='LATIH MODEL ML SEKARANG';
+  });
+
+  document.getElementById('btnSaveCfg').addEventListener('click', async function(){
+    var btn = this;
+    var msg = document.getElementById('saveMsg');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan…';
+    msg.className = 'save-msg';
+    try{
+      var res = await fetch('/api/config',{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'X-Wallet-Address': walletAddress || ''
+        },
+        body: JSON.stringify(_collectCfg())
+      });
+      var json = await res.json();
+      if(res.ok){
+        msg.textContent = '✓ Konfigurasi berhasil disimpan & diterapkan';
+        msg.className = 'save-msg ok';
+      } else {
+        msg.textContent = '✗ ' + (json.error || 'Gagal menyimpan');
+        msg.className = 'save-msg err';
+      }
+    }catch(e){
+      msg.textContent = '✗ Tidak dapat terhubung ke server';
+      msg.className = 'save-msg err';
+    }
+    btn.disabled = false;
+    btn.textContent = 'SIMPAN & TERAPKAN';
+    setTimeout(function(){ msg.className='save-msg'; }, 5000);
+  });
+});
+
+// ============================================================
+//  WALLET
+// ============================================================
+var _walletPending = false;
+var _mmProvider = null;
+
+function _findMetaMaskProvider(){
+  // Brave / multi-wallet: cek array providers
+  if(window.ethereum && window.ethereum.providers && window.ethereum.providers.length){
+    for(var i=0;i<window.ethereum.providers.length;i++){
+      if(window.ethereum.providers[i].isMetaMask) return window.ethereum.providers[i];
+    }
+  }
+  // Single provider
+  if(window.ethereum && window.ethereum.isMetaMask) return window.ethereum;
+  // Ada provider tapi bukan MetaMask
+  if(window.ethereum) return window.ethereum;
+  return null;
+}
+
+function _showWalletMsg(msg, color){
+  var el = document.getElementById('walletBar');
+  var existing = document.getElementById('_wMsg');
+  if(existing) existing.remove();
+  var d = document.createElement('div');
+  d.id = '_wMsg';
+  d.style.cssText = 'font-family:var(--mono);font-size:11px;color:'+(color||'var(--muted)')+';padding:10px 0;width:100%';
+  d.textContent = msg;
+  el.classList.add('show');
+  el.appendChild(d);
+}
+
+async function walletConnect(){
+  if(_walletPending) return;
+  var btn = document.getElementById('walletBtn');
+  var btnText = document.getElementById('walletBtnText');
+
+  // Sudah terhubung — klik = disconnect
+  if(walletAddress){ setWalletDisconnected(); return; }
+
+  // Cari provider
+  _mmProvider = _findMetaMaskProvider();
+
+  if(!_mmProvider){
+    btn.classList.add('no-mm');
+    btnText.textContent = 'Install MetaMask ↗';
+    _showWalletMsg('MetaMask tidak ditemukan. Klik untuk download.','var(--down)');
+    btn.onclick = function(){ window.open('https://metamask.io/download/','_blank'); };
+    return;
+  }
+
+  // Provider ada tapi bukan MetaMask (misal Brave Wallet)
+  if(!_mmProvider.isMetaMask){
+    _showWalletMsg('⚠ Terdeteksi wallet lain (bukan MetaMask). Aktifkan ekstensi MetaMask lalu muat ulang halaman.','#F3BA2F');
+    return;
+  }
+
+  _walletPending = true;
+  btnText.textContent = 'Membuka MetaMask…';
+
+  // Auto-reset 30 detik
+  var resetTimer = setTimeout(function(){
+    _walletPending = false;
+    btnText.textContent = 'Connect MetaMask';
+    _showWalletMsg('⚠ MetaMask tidak merespons. Klik ikon MetaMask 🦊 di toolbar browser lalu coba lagi.','#F3BA2F');
+  }, 30000);
+
+  try{
+    var accounts = await _mmProvider.request({ method: 'eth_requestAccounts' });
+    clearTimeout(resetTimer);
+    if(!accounts || !accounts.length){
+      btnText.textContent = 'Connect MetaMask';
+      _walletPending = false;
+      return;
+    }
+    var chainId = await _mmProvider.request({ method: 'eth_chainId' });
+    setWalletConnected(accounts[0], chainId);
+  }catch(err){
+    clearTimeout(resetTimer);
+    btnText.textContent = 'Connect MetaMask';
+    if(err.code === 4001){
+      _showWalletMsg('Koneksi ditolak. Klik "Connect" di popup MetaMask untuk melanjutkan.','var(--down)');
+    } else {
+      _showWalletMsg('Error: '+err.message,'var(--down)');
+    }
+  }
+  _walletPending = false;
+}
+
+function walletDisconnect(){
+  setWalletDisconnected();
+}
+
+async function copyAddress(){
+  if(!walletAddress) return;
+  try{
+    await navigator.clipboard.writeText(walletAddress);
+    var cb = document.querySelector('.copy-btn');
+    var orig = cb.textContent;
+    cb.textContent = 'Tersalin!';
+    cb.style.color = 'var(--up)';
+    setTimeout(function(){ cb.textContent = orig; cb.style.color = ''; }, 1800);
+  }catch(e){}
+}
+
+// Bind tombol wallet ke handler
+document.getElementById('walletBtn').addEventListener('click', function(){
+  walletConnect();
+});
+
+// Setup event listeners dan auto-detect setelah page load
+window.addEventListener('load', function(){
+  _mmProvider = _findMetaMaskProvider();
+  if(!_mmProvider) return;
+
+  if(_mmProvider.on){
+    _mmProvider.on('accountsChanged', function(accounts){
+      if(!accounts || !accounts.length){ setWalletDisconnected(); }
+      else if(walletAddress){
+        walletAddress = accounts[0];
+        document.getElementById('wAddress').textContent = shortAddr(accounts[0]);
+        document.getElementById('walletBtnText').textContent = shortAddr(accounts[0]);
+        refreshBalance(accounts[0]);
+      }
+    });
+    _mmProvider.on('chainChanged', function(chainId){
+      walletChainId = chainId;
+      updateNetworkBadge(chainId);
+      if(walletAddress) refreshBalance(walletAddress);
+    });
+  }
+
+  // Auto-detect jika sudah pernah connect sebelumnya (tanpa popup)
+  _mmProvider.request({ method: 'eth_accounts' }).then(function(accounts){
+    if(accounts && accounts.length){
+      _mmProvider.request({ method: 'eth_chainId' }).then(function(chainId){
+        setWalletConnected(accounts[0], chainId);
+      });
+    }
+  }).catch(function(){});
+
+  // Refresh balance tiap 30 detik
+  setInterval(function(){ if(walletAddress) refreshBalance(walletAddress); }, 30000);
+});
+
+// ---------- try backend, else demo ----------
+async function boot(){
+  if(API){
+    try{
+      const res=await fetch(API+'/state',{cache:'no-store'});
+      if(res.ok){
+        DATA=await res.json();
+        $('#connState').textContent='TERHUBUNG — data bot langsung';
+        document.querySelector('.conn .d').style.background='#2DD4A7';
+        document.querySelector('.conn .d').style.boxShadow='0 0 8px #2DD4A7';
+        // auto-refresh tiap 15 dtk saat terhubung
+        setInterval(async()=>{
+          try{const r=await fetch(API+'/state',{cache:'no-store'});if(r.ok){DATA=await r.json();renderAll();}}catch(e){}
+        },15000);
+      }
+    }catch(e){/* fallback demo */}
+  }
+  renderAll();
+}
+boot();
+</script>
+</body>
+</html>

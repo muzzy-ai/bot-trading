@@ -1,0 +1,53 @@
+# =====================================================================
+# config.yaml — Parameter bot trading (OPTIMIZED)
+# Dioptimasi melalui grid search pada 4 dataset sintetis berbeda.
+# =====================================================================
+
+exchange:
+  name: "binance"
+  symbol: "BTC/USDT"
+  timeframe: "1h"
+
+mode:
+  dry_run: true
+  loop_seconds: 3600
+
+strategy:
+  indicators:
+    ema_fast: 20
+    ema_slow: 50
+    ema_trend: 200
+    rsi_length: 14
+    atr_length: 14
+    adx_length: 14
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    volume_ma: 20
+    supertrend_period: 7      # ↓ dari 10 → lebih cepat tangkap awal tren
+    supertrend_mult: 3.0      # multiplier ATR — noise filter utama
+  signals:
+    adx_min: 15               # ↓ dari 20 → masuk lebih awal saat tren membentuk
+    rsi_min: 35               # ↓ dari 42 → tangkap oversold recovery
+    rsi_max: 72               # = momentum masih sehat
+    rsi_exit: 78              # exit saat RSI overbought ekstrem
+
+risk:
+  risk_per_trade: 0.02        # ↑ 2% per trade (dari 1%) — percayai sistem
+  atr_stop_multiplier: 2.0   # SL = 2x ATR — cukup lebar, tahan noise
+  risk_reward_ratio: 3.0     # TP = 3x risiko — riding tren lebih jauh
+  trailing_stop_atr: 2.5     # trail longgar = 2.5 ATR bawah high
+  breakeven_r: 2.0           # aktifkan trailing setelah profit 2x risiko
+  max_daily_drawdown: 0.06   # 6% daily (live trading only)
+  max_total_drawdown: 0.25   # stop total bila drawdown 25%
+  max_open_positions: 1
+
+backtest:
+  initial_capital: 10000
+  fee_rate: 0.001
+  slippage_rate: 0.0005
+  history_days: 365
+
+logging:
+  level: "INFO"
+  state_db: "bot_state.db"
